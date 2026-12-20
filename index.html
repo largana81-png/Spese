@@ -717,10 +717,12 @@ function parseCsv(t,sep){var rows=[],row=[],f='',q=false,i,ch;
   if(f!==''||row.length){row.push(f);rows.push(row)}
   return rows.map(function(r){return r.map(function(c){return c.trim()})}).filter(function(r){return r.some(function(c){return c!==''})})}
 function csvRows(t){var sample=t.split(/\r\n|\n|\r/).filter(function(l){return l.trim()}).slice(0,60).join('\n'),best=';',bs=-1;
-  [';',',','\t','|'].forEach(function(c){var fr={};parseCsv(sample,c).forEach(function(r){if(r.length>1)fr[r.length]=(fr[r.length]||0)+1});
+  [';','\t','|',','].forEach(function(c){var fr={};parseCsv(sample,c).forEach(function(r){if(r.length>1)fr[r.length]=(fr[r.length]||0)+1});
     Object.keys(fr).forEach(function(k){var sc=fr[k]*100+Math.min(+k,8);if(sc>bs){bs=sc;best=c}})});
   return parseCsv(t,best)}
 function htmlRows(t){var doc=new DOMParser().parseFromString(t,'text/html');return [].slice.call(doc.querySelectorAll('tr')).map(function(tr){return [].slice.call(tr.children).filter(function(c){return c.tagName==='TD'||c.tagName==='TH'}).map(function(c){return c.textContent.replace(/\s+/g,' ').trim()})}).filter(function(r){return r.some(function(c){return c!==''})})}
+var LABEL=/^\s*(data|date|giorno|importo|amount|ammontare|prezzo|esercente|merchant|negozio|commerciante|descrizione|carta|card|nome|name)\s*:\s*/i;
+function stripLabel(v){return typeof v==='string'?v.replace(LABEL,'').trim():v}
 function colIdx(ref){var m=/^([A-Z]+)/.exec(ref||'');if(!m)return -1;var n=0;for(var i=0;i<m[1].length;i++)n=n*26+(m[1].charCodeAt(i)-64);return n-1}
 function readXlsx(u8){
   if(typeof DecompressionStream==='undefined'||typeof Response==='undefined')return Promise.reject(new Error('nods'));
@@ -884,7 +886,7 @@ function impRead(file){
   var r=new FileReader();
   r.onload=function(){var u8=new Uint8Array(r.result);
     function fail(msg){imp.err=msg;imp.rows=null;drawImp()}
-    function set(rows){if(!rows||!rows.length)return fail('Il file è vuoto oppure non contiene una tabella di movimenti.');imp.rows=rows;impDetect();impBuild();drawImp()}
+    function set(rows){if(!rows||!rows.length)return fail('Il file è vuoto oppure non contiene una tabella di movimenti.');imp.rows=rows.map(function(r){return r.map(stripLabel)});impDetect();impBuild();drawImp()}
     function setSheets(list){var best=null,bn=-1;list.forEach(function(rows){if(!rows||!rows.length)return;imp.rows=rows;impDetect();impBuild();var n=(imp.items||[]).length;if(n>bn){bn=n;best=rows}});set(best)}
     try{
       if(u8[0]===0x50&&u8[1]===0x4B){readXlsx(u8).then(setSheets).catch(function(e){fail(e&&e.message==='nods'?'Su questo telefono non riesco ad aprire i file Excel: scarica i movimenti in formato CSV.':'Non riesco a leggere questo file Excel. Prova a scaricare i movimenti in formato CSV.')});return}
