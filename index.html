@@ -245,6 +245,10 @@ details.help code{font-size:13px;background:rgba(123,77,255,.12);padding:1px 5px
 .ifoot .add{max-width:488px;display:block;margin:0 auto}
 .ifoot .add:disabled{opacity:.45}
 .iseg{margin:6px 0 10px}
+.danger{background:#cf2d55!important;color:#fff!important;border-color:transparent!important;font-weight:800}
+.wbox .ghost{margin:8px 0 0}
+.wbox .brow{margin:8px 0 0}
+.wbox .brow .ghost{margin:0}
 .linkbtn{display:block;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:800;padding:0;min-height:44px;text-align:left}
 </style>
 <script>try{var _t=JSON.parse(localStorage.getItem('spese_set')||'{}').theme;if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
@@ -295,7 +299,7 @@ details.help code{font-size:13px;background:rgba(123,77,255,.12);padding:1px 5px
 (function(){
 var $=function(i){return document.getElementById(i)};
 var fmt=new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"});
-var txs=[],type="out",col=null,pendingDel=null,cmode="m",editId=null,settings={budgets:{},cats:null,goals:{},start:0,celebrated:""},fsig="",qsig="",pendingRestore=null,bkMsg="",pendingShow=[],fxStop=null,lastKey="",lastCk="",lastGk="";
+var txs=[],type="out",col=null,pendingDel=null,cmode="m",editId=null,settings={budgets:{},cats:null,goals:{},start:0,celebrated:""},fsig="",qsig="",pendingRestore=null,bkMsg="",pendingShow=[],fxStop=null,wipeAsk=false,wipeUndo=null,lastKey="",lastCk="",lastGk="";
 var CATS={out:["Casa","Cibo","Trasporti","Salute","Svago","Abbonamenti","Altro"],in:["Stipendio","Extra","Altro"]};
 var now=new Date();
 var cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
@@ -420,6 +424,20 @@ function drawSettings(){
     ok.onclick=applyRestore;no.onclick=function(){pendingRestore=null;drawSettings()};
     cb.style.marginTop='10px';cb.appendChild(ok);cb.appendChild(no);pb.appendChild(cb);box.appendChild(pb);
   }
+  box.appendChild(el('div','gt','Cancella movimenti'));
+  var ws=el('div');ws.id='wipeSec';box.appendChild(ws);drawWipe();
+}
+function drawWipe(){
+  var box=$('wipeSec');if(!box)return;box.textContent='';
+  if(wipeUndo){var ub=el('div','bkbox wbox');ub.appendChild(el('div','','Hai cancellato '+wipeUndo.length+(wipeUndo.length===1?' movimento.':' movimenti.')+' Puoi ancora rimetterli finché non chiudi l’app.'));
+    var u=el('button','ghost bk-ok','Annulla la cancellazione');u.id='wipeUndo';u.onclick=function(){var ids={};txs.forEach(function(t){ids[t.id]=1});txs=wipeUndo.filter(function(t){return !ids[t.id]}).concat(txs);wipeUndo=null;lsSave();fsig='';qsig='';render();toast('Movimenti rimessi ✓')};ub.appendChild(u);box.appendChild(ub)}
+  else if(wipeAsk){var wb=el('div','bkbox wbox');wb.appendChild(el('div','','Vuoi cancellare tutti i '+txs.length+' movimenti, anche quelli ricorrenti? Tipologie, budget, obiettivo e saldo di partenza restano.'));
+    var sc=el('button','ghost','Salva prima una copia');sc.id='wipeBk';sc.onclick=doBackup;wb.appendChild(sc);
+    var wr=el('div','brow'),y=el('button','ghost danger','Sì, cancella'),n2=el('button','ghost','Annulla');y.id='wipeYes';n2.id='wipeNo';
+    y.onclick=function(){wipeUndo=txs.slice();wipeAsk=false;txs=[];lsSave();fsig='';qsig='';pendingDel=null;resetForm();render();toast('Movimenti cancellati')};
+    n2.onclick=function(){wipeAsk=false;drawWipe()};wr.appendChild(y);wr.appendChild(n2);wb.appendChild(wr);box.appendChild(wb)}
+  else{box.appendChild(el('div','hint','Toglie tutti i movimenti, compresi quelli ricorrenti, per ripartire da zero. Le impostazioni restano.'));
+    var wbt=el('button','ghost',txs.length?'Cancella tutti i movimenti':'Non ci sono movimenti');wbt.id='wipeBtn';wbt.disabled=!txs.length;wbt.onclick=function(){wipeAsk=true;drawWipe()};box.appendChild(wbt)}
 }
 function parseSigned(s){s=String(s).trim();var neg=/^[-−]/.test(s);var v=parseAmt(s.replace(/^[-−+]\s*/,''));return neg?-v:v}
 function doBackup(){
@@ -1025,6 +1043,7 @@ function render(){
   drawUpcoming();
   drawChart();
   drawQuick();
+  drawWipe();
   renderList(list);
 }
 function renderList(list){
