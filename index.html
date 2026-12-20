@@ -210,6 +210,41 @@ svg.yc rect.fut{opacity:.35}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
 .row .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:380px){.row{gap:8px}.ic{width:34px;height:34px;border-radius:11px;font-size:17px}.row .a{font-size:14.5px}.del{min-width:36px}.srow .bud{flex-basis:80px}}
+#imp{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#imp[hidden]{display:none}
+.iwrap{max-width:520px;margin:0 auto;padding:16px 16px 110px}
+.ihead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 12px}
+.ihead h2{margin:0;font-size:22px;font-weight:800}
+.ihead .ghost{width:auto;margin:0;padding:0 16px}
+.ipick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;background:var(--hero);color:#fff;font-weight:800;font-size:17px;cursor:pointer;margin:6px 0 4px}
+.ipick:focus-within{outline:3px solid rgba(123,77,255,.35);outline-offset:2px}
+.isum{font-size:14px;color:var(--muted);margin:10px 0}
+.ierr{color:var(--out);font-weight:700;margin:10px 0}
+details.imap{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:var(--card)}
+details.imap summary{cursor:pointer;font-size:14px;font-weight:700}
+details.imap label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+details.imap select{margin:4px 0 0}
+details.help{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0;background:var(--card)}
+details.help summary{cursor:pointer;font-weight:800}
+details.help ol{padding-left:20px;margin:10px 0 4px;font-size:14px;line-height:1.5}
+details.help li{margin:6px 0}
+details.help code{font-size:13px;background:rgba(123,77,255,.12);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.ilist{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.irow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.irow:last-child{border-bottom:0}
+.irow input[type=checkbox]{width:22px;height:22px;margin:0}
+.irow .id{min-width:0}
+.irow .id div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.irow .id small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irow .ia{font-weight:800;white-space:nowrap}
+.irow select{grid-column:2/4;height:38px;margin:2px 0 0;font-size:14px}
+.irow .ist{grid-column:2/4;font-size:13px;color:var(--muted);font-weight:700}
+.irow.off .id,.irow.off .ia{opacity:.55}
+.ifoot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);box-shadow:0 -8px 24px rgba(30,20,60,.12);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.ifoot[hidden]{display:none}
+.ifoot .add{max-width:488px;display:block;margin:0 auto}
+.ifoot .add:disabled{opacity:.45}
+.iseg{margin:6px 0 10px}
 .linkbtn{display:block;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:800;padding:0;min-height:44px;text-align:left}
 </style>
 <script>try{var _t=JSON.parse(localStorage.getItem('spese_set')||'{}').theme;if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
@@ -247,10 +282,12 @@ svg.yc rect.fut{opacity:.35}
 </div>
 <div class="card" id="filt"><input type="text" id="q" placeholder="Cerca per descrizione o tipologia" autocomplete="off"><select id="fcat" aria-label="Filtra per tipologia"></select></div>
 <div class="card" id="list"></div>
+<button class="ghost" id="impBtn">⬇️ Importa movimenti</button>
 <button class="ghost" id="setBtn">Tipologie e budget</button>
 <div class="card" id="setBox" hidden style="margin-top:10px"></div>
 <div class="note" id="mode"></div>
 <div id="toast" role="status"></div>
+<div id="imp" hidden role="dialog" aria-modal="true" aria-labelledby="impT"><div class="iwrap"><div class="ihead"><h2 id="impT">Importa movimenti</h2><button class="ghost" id="impX">Chiudi</button></div><div id="impBody"></div></div><div class="ifoot" id="impFoot" hidden><button class="add" id="impGo">Importa</button></div></div>
 <div id="party" hidden><div class="pcard" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="pemo">🎉</div><h2 id="ptitle">Obiettivo raggiunto!</h2><p id="ptext"></p><button class="add" id="pclose">Evviva!</button></div></div>
 <div id="recap" hidden><div class="pcard rcard" role="dialog" aria-modal="true" aria-labelledby="rtitle"><h2 id="rtitle"></h2><div id="rstats"></div><button class="add" id="rclose">Chiudi</button></div></div>
 <canvas id="fx"></canvas>
@@ -647,6 +684,247 @@ function drawAverages(body){
     r.appendChild(s);body.appendChild(r);
   });
 }
+var imp=null;
+function openImp(){imp={};$('imp').hidden=false;document.body.style.overflow='hidden';drawImp();try{$('impX').focus({preventScroll:true})}catch(e){}}
+function closeImp(){$('imp').hidden=true;document.body.style.overflow='';imp=null}
+function tagsNS(el,n){return el.getElementsByTagNameNS('*',n)}
+function decodeText(u8){var t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(u8)}catch(e){try{t=new TextDecoder('windows-1252').decode(u8)}catch(e2){t=new TextDecoder().decode(u8)}}return t.replace(/^\uFEFF/,'')}
+function parseCsv(t,sep){var rows=[],row=[],f='',q=false,i,ch;
+  for(i=0;i<t.length;i++){ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"'&&f.trim()===''){q=true;f=''}
+    else if(ch===sep){row.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=ch}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.map(function(r){return r.map(function(c){return c.trim()})}).filter(function(r){return r.some(function(c){return c!==''})})}
+function csvRows(t){var sample=t.split(/\r\n|\n|\r/).filter(function(l){return l.trim()}).slice(0,60).join('\n'),best=';',bs=-1;
+  [';',',','\t','|'].forEach(function(c){var fr={};parseCsv(sample,c).forEach(function(r){if(r.length>1)fr[r.length]=(fr[r.length]||0)+1});
+    Object.keys(fr).forEach(function(k){var sc=fr[k]*100+Math.min(+k,8);if(sc>bs){bs=sc;best=c}})});
+  return parseCsv(t,best)}
+function htmlRows(t){var doc=new DOMParser().parseFromString(t,'text/html');return [].slice.call(doc.querySelectorAll('tr')).map(function(tr){return [].slice.call(tr.children).filter(function(c){return c.tagName==='TD'||c.tagName==='TH'}).map(function(c){return c.textContent.replace(/\s+/g,' ').trim()})}).filter(function(r){return r.some(function(c){return c!==''})})}
+function colIdx(ref){var m=/^([A-Z]+)/.exec(ref||'');if(!m)return -1;var n=0;for(var i=0;i<m[1].length;i++)n=n*26+(m[1].charCodeAt(i)-64);return n-1}
+function readXlsx(u8){
+  if(typeof DecompressionStream==='undefined'||typeof Response==='undefined')return Promise.reject(new Error('nods'));
+  var dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),eo=-1,i;
+  for(i=u8.length-22;i>=Math.max(0,u8.length-65600);i--)if(dv.getUint32(i,true)===0x06054b50){eo=i;break}
+  if(eo<0)return Promise.reject(new Error('zip'));
+  var n=dv.getUint16(eo+10,true),off=dv.getUint32(eo+16,true),files={};
+  for(var k=0;k<n;k++){if(dv.getUint32(off,true)!==0x02014b50)break;var nl=dv.getUint16(off+28,true),el2=dv.getUint16(off+30,true),cl=dv.getUint16(off+32,true);
+    files[new TextDecoder().decode(u8.subarray(off+46,off+46+nl))]={m:dv.getUint16(off+10,true),cs:dv.getUint32(off+20,true),lo:dv.getUint32(off+42,true)};off+=46+nl+el2+cl}
+  function get(nm){var f=files[nm];if(!f)return Promise.resolve(null);var l=f.lo,st=l+30+dv.getUint16(l+26,true)+dv.getUint16(l+28,true),data=u8.subarray(st,st+f.cs);
+    if(f.m===0)return Promise.resolve(new TextDecoder().decode(data));if(f.m!==8)return Promise.reject(new Error('meth'));
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+  var X=function(s){return new DOMParser().parseFromString(s,'application/xml')};
+  return Promise.all([get('xl/workbook.xml'),get('xl/_rels/workbook.xml.rels'),get('xl/sharedStrings.xml')]).then(function(r){
+    var paths=[];
+    try{var shs=tagsNS(X(r[0]),'sheet'),rs=tagsNS(X(r[1]),'Relationship'),rel={};for(var j=0;j<rs.length;j++){var tg=rs[j].getAttribute('Target')||'';rel[rs[j].getAttribute('Id')]=tg.charAt(0)==='/'?tg.slice(1):'xl/'+tg.replace(/^\.\//,'')}
+      for(var q=0;q<shs.length;q++){var rid=null;for(var a=0;a<shs[q].attributes.length;a++){var an=shs[q].attributes[a].name;if(/(^|:)id$/.test(an)&&an!=='sheetId')rid=shs[q].attributes[a].value}if(rid&&rel[rid]&&files[rel[rid]])paths.push(rel[rid])}}catch(e){}
+    if(!paths.length)paths=Object.keys(files).filter(function(k){return /^xl\/worksheets\/sheet\d+\.xml$/.test(k)}).sort(function(a,b){return parseInt(a.replace(/\D/g,''),10)-parseInt(b.replace(/\D/g,''),10)});
+    if(!paths.length)throw new Error('sheet');
+    var ss=[];if(r[2]){var si=tagsNS(X(r[2]),'si');for(var q2=0;q2<si.length;q2++){var ts=tagsNS(si[q2],'t'),s2='';for(var z=0;z<ts.length;z++)s2+=ts[z].textContent;ss.push(s2)}}
+    return Promise.all(paths.slice(0,10).map(function(sp){return get(sp).then(function(x){var rows=[],rr=tagsNS(X(x),'row');
+      for(var i=0;i<rr.length;i++){var cs=tagsNS(rr[i],'c'),row=[];
+        for(var j=0;j<cs.length;j++){var c=cs[j],col=colIdx(c.getAttribute('r')),t=c.getAttribute('t'),v=tagsNS(c,'v')[0],val='';
+          if(t==='s')val=v?(ss[+v.textContent]||''):'';else if(t==='inlineStr'){var tt=tagsNS(c,'t');for(var q=0;q<tt.length;q++)val+=tt[q].textContent}
+          else if(t==='str'||t==='e'||t==='b')val=v?v.textContent:'';else val=v&&v.textContent!==''?Number(v.textContent):'';
+          if(col<0)col=row.length;row[col]=typeof val==='string'?val.trim():val}
+        for(var k=0;k<row.length;k++)if(row[k]===undefined)row[k]='';if(row.some(function(c){return c!==''}))rows.push(row)}
+      return rows})}))})}
+var MESI={gen:1,feb:2,mar:3,apr:4,mag:5,giu:6,lug:7,ago:8,set:9,ott:10,nov:11,dic:12,jan:1,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,dec:12};
+function okDate(y,m,d){if(y<100)y+=2000;var x=new Date(y,m-1,d);return x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===d&&y>1990&&y<2100?y+'-'+pad2(m)+'-'+pad2(d):null}
+function parseDate(v){
+  if(typeof v==='number'){if(v>20000&&v<80000){var d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*864e5);return d.getUTCFullYear()+'-'+pad2(d.getUTCMonth()+1)+'-'+pad2(d.getUTCDate())}return null}
+  var s=String(v||'').trim().toLowerCase(),m;
+  if((m=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(s)))return okDate(+m[1],+m[2],+m[3]);
+  if((m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})(?!\d)/.exec(s))){var a=+m[1],b=+m[2];if(b>12&&a<=12){var t=a;a=b;b=t}return okDate(+m[3],b,a)}
+  if((m=/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{2,4})/.exec(s))&&MESI[m[2]])return okDate(+m[3],MESI[m[2]],+m[1]);
+  if((m=/^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(s))&&MESI[m[1]])return okDate(+m[3],MESI[m[1]],+m[2]);
+  return null}
+function parseBankAmt(v){
+  if(typeof v==='number')return isFinite(v)?v:NaN;
+  var s=String(v||'').trim();if(!s)return NaN;
+  var neg=/^[-−–]|[-−–]$|^\(.*\)$/.test(s.replace(/[€\s]|eur/gi,''))||/^[-−–]/.test(s);
+  s=s.replace(/[^\d.,]/g,'');if(!/\d/.test(s))return NaN;
+  var lc=s.lastIndexOf(','),ld=s.lastIndexOf('.');
+  if(lc>=0&&ld>=0){if(lc>ld)s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'')}
+  else if(lc>=0){s=s.match(/,/g).length>1?s.replace(/,/g,''):s.replace(',','.')}
+  else if(ld>=0&&(s.match(/\./g).length>1||/^\d{1,3}(\.\d{3})+$/.test(s)))s=s.replace(/\./g,'');
+  var x=parseFloat(s);return isFinite(x)?(neg?-x:x):NaN}
+function cleanDesc(s){var o=String(s||'').replace(/\s+/g,' ').trim(),t=o;
+  t=t.replace(/^(pagamento|pagam\.?|pag\.|acquisto|operazione)\s+(pos|carta|con carta|tramite carta|contactless|apple ?pay|google ?pay|bancomat|mobile|online|web|ecommerce)\b[\s:.\-]*/i,'');
+  t=t.replace(/^(pos|bancomat|apple ?pay|carta)\s*[:\-]\s*/i,'');
+  t=t.replace(/\b(carta|card|crt)\s*(n\.?|nr\.?|num\.?)?\s*[*x•]{2,}\s*\d{2,4}\b/gi,'').replace(/[*x•]{4,}\d{2,4}/gi,'');
+  t=t.replace(/\beffettuato il\b.*$/i,'').replace(/[*?]+/g,' ').replace(/\b\d{6,}\b/g,'').replace(/\b(?=[a-z]*\d)(?=\d*[a-z])[a-z0-9]{5,}\b/gi,'');
+  t=t.replace(/\b\d{1,2}[\/.\-]\d{1,2}([\/.\-]\d{2,4})?\b/g,'').replace(/\b(ore\s*)?\d{1,2}[:.]\d{2}(:\d{2})?\b/gi,'');
+  t=t.replace(/\b(del|il|in data|data)\s*$/i,'').replace(/\s+/g,' ').replace(/^[\s\-–:,.;]+|[\s\-–:,.;]+$/g,'');
+  if(!t)t=o;if(t===t.toUpperCase()&&/[A-Z]/.test(t))t=t.toLowerCase().replace(/(^|[\s\-\/(])([a-zà-ú])/g,function(_,a,b){return a+b.toUpperCase()});
+  return t.slice(0,80)}
+function titleName(s){return String(s||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s\-'(])([a-zà-ú])/g,function(_,a,b){return a+b.toUpperCase()})}
+function bizName(s){s=String(s||'').replace(/\s+mandato\b.*$/i,'').replace(/\b(s\.?\s?a\.?\s?r\.?\s?l|s\.?\s?p\.?\s?a|s\.?\s?r\.?\s?l|s\.?\s?c\.?\s?a|s\.?\s?a\.?\s?s|s\.?\s?n\.?\s?c|s\.?\s?a|et cie|ltd|limited|gmbh|inc|b\.?v|n\.?v|ag)\b\.?/gi,'').replace(/[.,;\s]+$/,'').replace(/\s+/g,' ').trim();return s&&s===s.toUpperCase()?titleName(s):s}
+var GENERIC=/^(pagamento|pagam|pag|acquisto|operazione|addebito|sdd|pos|carta|apple|pay|applepay|google|contactless|bancomat|online|mobile|su|con|tramite|diretto|disposto|a|favore|di|del|web|ecommerce|e)$/;
+function isGeneric(s){var w=norm(s).split(/[^a-z0-9]+/).filter(Boolean);return !w.length||w.every(function(x){return GENERIC.test(x)||/^\d+$/.test(x)})}
+function smartDesc(raw,raw2){
+  var r=String(raw||'').replace(/\s+/g,' ').trim(),m,n,k,out;
+  if(/^bonifico\b/i.test(r)){
+    if(/stipend|emolument|retribu/i.test(r))out='Stipendio';
+    else if((m=/a vostro favore[\s;:,\-]+(.+)$/i.exec(r))&&(n=cleanDesc(m[1]))&&!isGeneric(n))out=n;
+    else if((m=/favore\s+di\s+(.+)$/i.exec(r))&&(n=bizName(m[1])))out='Bonifico per '+n;
+    else if(/da voi disposto|disposto a favore|in uscita/i.test(r))out='Bonifico inviato';
+    else if((m=/disposto da\s+(?:mitt\.?\s*)?(.+)$/i.exec(r))&&(n=bizName(m[1])))out='Bonifico da '+n;
+    else if(/a vostro favore|ricevut|in entrata|accredit/i.test(r))out='Bonifico ricevuto'}
+  else if(/^(prelievo|prelevamento)\b/i.test(r))out='Prelievo contanti';
+  else if(/^stipendio( o pensione)?$/i.test(r))out='Stipendio';
+  else if(/^pag\.?\s*finanziamento/i.test(r))out='Rata finanziamento';
+  else if(/^(addebito\s+(diretto|sdd)|sdd)\b/i.test(r)){n=(m=/favore\s+di\s+(.+)$/i.exec(r))?bizName(m[1]):'';if(!n&&(k=/\bnome\s+(.+?)(\s+mandato\b|$)/i.exec(String(raw2||''))))n=bizName(k[1]);out=n?'Addebito '+n:'Addebito diretto'}
+  if(!out){out=cleanDesc(r);if((!r||isGeneric(r))&&raw2){var c2=cleanDesc(raw2);if(c2&&!isGeneric(c2))out=c2}if(!out)out=cleanDesc(raw2)}
+  out=String(out).replace(/^paypal\b\s*/i,'PayPal ').replace(/^PayPal ([a-zà-ú])/,function(_,c){return 'PayPal '+c.toUpperCase()}).trim();
+  return out.slice(0,80)}
+function bankCatMap(bc,tp){var c=norm(bc);if(!c)return null;
+  if(tp==='in')return /stipend|pension|retribu/.test(c)?'Stipendio':(/bonific|altre entrate|rimbors|accredit|cashback/.test(c)?'Extra':null);
+  if(/domiciliaz|bonific|altre uscite|prelievi|tabacc|\brate\b|finanziam|tasse|impost|commission|spese bancarie|giroconti/.test(c))return null;
+  var mp=[['Cibo',/aliment|supermerc|ristorant|\bbar\b|\bcibo\b|food|spesa/],['Trasporti',/carbur|trasport|pedagg|telepass|parchegg|taxi|noleg|\btren|aere|\bvol[io]\b|autostrad|veicol|\bauto\b|\bmoto\b|mezzi/],['Abbonamenti',/\btv\b|internet|telefon|abbonament|streaming/],
+    ['Salute',/salute|medic|farmac|sanit|benessere|ottic|dentist/],['Casa',/\bcasa\b|affitto|mutuo|utenze|arredament|domestic|pulizie|condomin|elettrodom|bricolage/],['Svago',/libri|film|musica|tempo libero|sport|viagg|vacanz|spettacol|giochi|hobby|cultura|intratten/]];
+  for(var i=0;i<mp.length;i++)if(mp[i][1].test(c))return mp[i][0];return null}
+var RULES={out:[['_fb',/prelievo|prelevamento/],['Casa',/affitto|condomin|eni plenitude|plenitude|\benel\b|a2a|\bhera\b|iren|edison|sorgenia|acea|bolletta|\bluce\b|\bgas\b|acquedott|\btari\b|\bimu\b|mutuo|ikea|leroy|brico/],
+  ['Abbonamenti',/netflix|spotify|disney|prime video|amazon prime|apple\.com|itunes|icloud|youtube|dazn|now ?tv|\bsky\b|timvision|paramount|audible|playstation plus|xbox|chatgpt|openai|anthropic|claude\.ai|google one|dropbox|microsoft|office 365|adobe|iliad|vodafone|windtre|wind tre|\btim\b|fastweb|ho\.? ?mobile|very mobile|kena|palestra|\bgym\b|virgin active|mcfit|abbonament/],
+  ['Cibo',/esselunga|\bcoop\b|conad|carrefour|\blidl\b|eurospin|\bpam\b|penny|\baldi\b|md discount|famila|despar|\bsigma\b|\bcrai\b|\btigre\b|iper|bennet|naturasi|supermerc|alimentar|panific|forno|pasticc|macelleria|ristorant|pizzer|trattoria|osteria|sushi|kebab|burger|mc ?donald|deliveroo|glovo|just ?eat|uber ?eats|\bbar\b|caff|gelat|autogrill|\bgrill\b/],
+  ['Trasporti',/\beni\b|enilive|petrol|\bq8\b|\bip\b|tamoil|\besso\b|\bshell\b|carburant|benzin|distribut|autostrad|telepass|trenitalia|\bitalo\b|\batm\b|\batac\b|trenord|metro|parchegg|easypark|uber|free ?now|taxi|ryanair|easyjet|ita airways|flixbus|blablacar|noleggio|share ?now|bollo auto/],
+  ['Salute',/farmac|parafarm|ospedal|medic|dentist|ottic|\basl\b|ticket sanit|analisi|laborator|sanitar/],
+  ['Svago',/cinema|ticketone|vivaticket|teatro|museo|concert|steam|\bhotel\b|booking\.com|airbnb|libreria|feltrinelli|mondadori|viaggi/]],
+  in:[['Stipendio',/stipend|emolument|retribu|salari|cedolin|pensione|busta paga/],['Extra',/rimborso|cashback|regalo|bonus|premio|vendita/]]};
+function catOk(tp,c){return catsFor(tp).indexOf(c)>=0}
+function fallbackCat(tp){var l=catsFor(tp);return l.indexOf(tp==='in'?'Extra':'Altro')>=0?(tp==='in'?'Extra':'Altro'):(l.indexOf('Altro')>=0?'Altro':l[0])}
+function guessCat(desc,tp,extra,bc){
+  var nd=norm(desc),fw=nd.split(/[^a-z0-9]+/).filter(function(w){return w.length>=4})[0],best=null,bestW=null;
+  txs.forEach(function(t){if(t.type!==tp||!catOk(tp,t.cat||'Altro'))return;var nn=norm(t.note);if(nn===nd){if(!best||(t.ts||0)>(best.ts||0))best=t}
+    else if(fw&&nn.split(/[^a-z0-9]+/)[0]===fw){if(!bestW||(t.ts||0)>(bestW.ts||0))bestW=t}});
+  if(best)return best.cat||'Altro';if(bestW)return bestW.cat||'Altro';
+  var rs=RULES[tp]||[];
+  function byRules(x){var n2=norm(x);for(var i=0;i<rs.length;i++)if(rs[i][1].test(n2)){if(rs[i][0]==='_fb')return fallbackCat(tp);if(catOk(tp,rs[i][0]))return rs[i][0]}return null}
+  var r1=byRules(desc);if(r1)return r1;
+  var bm=bankCatMap(bc,tp);if(bm&&catOk(tp,bm))return bm;
+  var r2=extra?byRules(extra):null;if(r2)return r2;
+  return fallbackCat(tp)}
+var H_DATE=/\bdata\b|^date$|\bdate\b|booking|completed|started|valuta/,H_IN=/entrat|accredit|\bavere\b|incass|money in|paid in|\bcredit\b/,H_OUT=/uscit|addebit|\bdare\b|money out|paid out|\bdebit\b/,
+  H_AMT=/importo|amount|ammontare|valore|\beuro\b|\beur\b|totale/,H_SIGN=/segno|^sign$|^d\/a$|^d\/c$|dare\/avere|^tipo$/,H_DESC=/descr|causale|dettagl|operazione|beneficiar|esercente|merchant|controparte|payee|counterparty|motivo|^note$|movimento|^nome$|^name$/;
+function impDetect(){
+  var rows=imp.rows,H=-1,best=0,i;
+  for(i=0;i<Math.min(rows.length,40);i++){var r=rows[i].map(function(c){return typeof c==='string'?norm(c):''}),
+    hD=r.some(function(c){return H_DATE.test(c)}),hA=r.some(function(c){return H_AMT.test(c)&&!H_DATE.test(c)}),hI=r.some(function(c){return H_IN.test(c)}),hO=r.some(function(c){return H_OUT.test(c)}),
+    sc=(hD?2:0)+(hA||(hI&&hO)?2:0)+(r.some(function(c){return H_DESC.test(c)&&!H_DATE.test(c)})?1:0);
+    if(sc>best&&sc>=4){best=sc;H=i}}
+  var map={h:H,d:-1,ds:-1,ds2:-1,a:-1,b:-1,s:-1,c:-1,st:-1},nc=0;rows.forEach(function(r){nc=Math.max(nc,r.length)});
+  if(H>=0){var hr=rows[H].map(function(c){return norm(c)}),dates=[];
+    hr.forEach(function(c,j){if(H_DATE.test(c))dates.push(j)});
+    map.d=dates.filter(function(j){return /operaz|contab|booking|started|transaz|registr/.test(hr[j])})[0];if(map.d===undefined)map.d=dates.filter(function(j){return !/valuta/.test(hr[j])})[0];if(map.d===undefined)map.d=dates[0];
+    hr.forEach(function(c,j){if(H_DATE.test(c))return;if(map.a<0&&H_AMT.test(c)&&!H_IN.test(c)&&!H_OUT.test(c)&&!/saldo|balance|valuta|divisa|currency/.test(c))map.a=j});
+    if(map.a<0){hr.forEach(function(c,j){if(!H_DATE.test(c)){if(map.a<0&&H_IN.test(c))map.a=j;if(map.b<0&&H_OUT.test(c))map.b=j}});if(map.b<0)map.a=-1}
+    hr.forEach(function(c,j){if(map.s<0&&H_SIGN.test(c)&&j!==map.a)map.s=j});
+    var descs=[];hr.forEach(function(c,j){if(H_DESC.test(c)&&!H_DATE.test(c)&&j!==map.a&&j!==map.b)descs.push(j)});
+    var avg=function(j){var n=0,l=0;rows.slice(H+1,H+40).forEach(function(r){if(r[j]!==undefined&&r[j]!==''){n++;l+=String(r[j]).length}});return n?l/n:0};
+    var opJ=hr.findIndex(function(c){return /^(descrizione )?operazione$/.test(c)}),detJ=hr.findIndex(function(c){return /^dettagl/.test(c)});
+    if(opJ>=0&&detJ>=0){map.ds=opJ;map.ds2=detJ}else map.ds=descs.filter(function(j){return /complet|estes|dettagl/.test(hr[j])})[0];
+    if(map.ds===undefined){var pr=descs.filter(function(j){return /descr|causale|esercente|merchant|beneficiar|controparte|payee|counterparty/.test(hr[j])});if(!pr.length)pr=descs;pr.sort(function(x,y){return avg(y)-avg(x)});map.ds=pr.length?pr[0]:-1}
+    if(map.ds2<0){var o2=descs.filter(function(j){return j!==map.ds})[0];map.ds2=o2===undefined?-1:o2}
+    map.c=hr.findIndex(function(c){return /categor/.test(c)});map.st=hr.findIndex(function(c){return /contabilizz|^stato$|^state$|^status$/.test(c)})}
+  if(map.d<0||(map.a<0&&map.b<0)){
+    var data=rows.slice(H+1),cols=[];for(var j=0;j<nc;j++){var dn=0,an=0,len=0,cnt=0;data.forEach(function(r){var v=r[j];if(v===undefined||v==='')return;cnt++;if(parseDate(v))dn++;else if(isFinite(parseBankAmt(v))&&/^[+\-−–(]?\d[\d.,]*[)\-−–]?$/.test(String(v).replace(/[^\d.,+\-−–()]/g,''))&&String(v).replace(/[\d.,\s+\-−–()]/g,'').length<=4)an++;else len+=String(v).length});cols.push({dn:dn,an:an,len:cnt?len/cnt:0,cnt:cnt})}
+    var bd=-1,ba=-1,bt=-1;cols.forEach(function(c,j){if(c.cnt&&c.dn/c.cnt>0.6&&(bd<0||c.dn>cols[bd].dn))bd=j});
+    cols.forEach(function(c,j){if(j!==bd&&c.cnt&&c.an/c.cnt>0.6&&(ba<0||c.an>cols[ba].an))ba=j});
+    cols.forEach(function(c,j){if(j!==bd&&j!==ba&&c.len>0&&(bt<0||c.len>cols[bt].len))bt=j});
+    if(map.d<0)map.d=bd;if(map.a<0&&map.b<0){map.a=ba;map.b=-1}if(map.ds<0)map.ds=bt}
+  imp.map=map;imp.nc=nc;imp.posAs='out'}
+function impBuild(){
+  var m=imp.map,rows=imp.rows.slice(m.h+1),items=[],occ={},used={},allPos=true;imp.items=items;imp.allPos=false;
+  if(m.d<0||(m.a<0&&m.b<0))return;
+  rows.forEach(function(r){
+    var date=parseDate(r[m.d]);if(!date)return;var amt;
+    if(m.b>=0){var vi=parseBankAmt(r[m.a]),vo=parseBankAmt(r[m.b]);amt=isFinite(vi)&&vi!==0?Math.abs(vi):(isFinite(vo)&&vo!==0?-Math.abs(vo):NaN)}
+    else{amt=parseBankAmt(r[m.a]);if(m.s>=0&&isFinite(amt)){var sg=norm(r[m.s]);if(/^(d|u|-|debit|dare|addebit|uscit)/.test(sg))amt=-Math.abs(amt);else if(/^(a|c|\+|credit|avere|accredit|entrat)/.test(sg))amt=Math.abs(amt)}}
+    if(!isFinite(amt)||Math.round(amt*100)===0)return;
+    var raw=m.ds>=0?String(r[m.ds]==null?'':r[m.ds]):'';if(/saldo (iniziale|finale|contabile|disponibile|al)|^saldo$|totale/i.test(raw))return;
+    if(amt<0||m.b>=0||m.s>=0)allPos=false;
+    var cell=function(j){return j>=0&&r[j]!=null?String(r[j]).trim():''};
+    items.push({date:date,amt:amt,raw:raw,raw2:cell(m.ds2),bc:cell(m.c),stv:cell(m.st)})});
+  imp.allPos=allPos&&items.length>0;
+  items.forEach(function(it){
+    it.type=imp.allPos?imp.posAs:(it.amt<0?'out':'in');it.amount=Math.round(Math.abs(it.amt)*100)/100;it.desc=smartDesc(it.raw,it.raw2)||(it.type==='in'?'Entrata':'Spesa');
+    var key=it.date+'|'+Math.round(it.amount*100)+'|'+it.type+'|'+norm(it.desc);occ[key]=(occ[key]||0)+1;it.src='imp:'+key+'#'+occ[key];
+    it.cat=guessCat(it.desc,it.type,it.raw2,it.bc);it.status='new';it.note='';it.checked=true;
+    if(txs.some(function(t){return t.src===it.src})){it.status='done';it.checked=false;return}
+    var mo=it.date.slice(0,7),nd=norm(it.raw+' '+it.desc+' '+it.bc),sv=norm(it.stv);
+    if(/declined|reverted|annullat|rifiutat|stornat|failed/.test(sv)){it.status='void';it.checked=false;it.note='Operazione annullata o rifiutata';return}
+    if(/giroconto|trasferimento tra|tra i tuoi conti|verso il tuo conto|ricarica (carta|prepagata|conto)|top.?up|estratto conto carta|saldo carta|addebito carta di credito|rimborso carta di credito/.test(nd)){it.status='xfer';it.checked=false;it.note='Sembra un giroconto o il saldo della carta di credito: di solito non va contato';return}
+    var rec=txs.filter(function(t){return t.recurring&&t.type===it.type&&visibleIn(t,mo)&&!used[t.id+'@'+mo]&&Math.abs(t.amount-it.amount)<=Math.max(0.01,t.amount*0.02)})[0];
+    if(rec){used[rec.id+'@'+mo]=1;it.status='rec';it.checked=false;it.note='Già conteggiato come ricorrente: '+(rec.note||rec.cat);return}
+    var t0=new Date(it.date).getTime(),dup=txs.filter(function(t){return !t.recurring&&t.type===it.type&&!used[t.id]&&Math.abs(t.amount-it.amount)<0.005&&Math.abs(new Date(t.date).getTime()-t0)<=4*864e5})[0];
+    if(dup){used[dup.id]=1;it.status='dup';it.checked=false;it.note='Forse già inserito: '+(dup.note||dup.cat)+' del '+dup.date.slice(8,10)+'/'+dup.date.slice(5,7);return}
+    if(/^(no|non contabilizzat.*|pending|in attesa|in corso)$/.test(sv))it.note='Non ancora contabilizzato: l’importo potrebbe cambiare'})}
+function impRead(file){
+  imp={fname:file.name};drawImp();
+  var r=new FileReader();
+  r.onload=function(){var u8=new Uint8Array(r.result);
+    function fail(msg){imp.err=msg;imp.rows=null;drawImp()}
+    function set(rows){if(!rows||!rows.length)return fail('Il file è vuoto oppure non contiene una tabella di movimenti.');imp.rows=rows;impDetect();impBuild();drawImp()}
+    function setSheets(list){var best=null,bn=-1;list.forEach(function(rows){if(!rows||!rows.length)return;imp.rows=rows;impDetect();impBuild();var n=(imp.items||[]).length;if(n>bn){bn=n;best=rows}});set(best)}
+    try{
+      if(u8[0]===0x50&&u8[1]===0x4B){readXlsx(u8).then(setSheets).catch(function(e){fail(e&&e.message==='nods'?'Su questo telefono non riesco ad aprire i file Excel: scarica i movimenti in formato CSV.':'Non riesco a leggere questo file Excel. Prova a scaricare i movimenti in formato CSV.')});return}
+      if(u8[0]===0xD0&&u8[1]===0xCF)return fail('È un file Excel vecchio (.xls) che non riesco a leggere: dalla banca scarica i movimenti in formato CSV o Excel .xlsx.');
+      if(u8[0]===0x25&&u8[1]===0x50&&u8[2]===0x44&&u8[3]===0x46)return fail('È un PDF: per importare serve l’elenco dei movimenti in formato CSV o Excel.');
+      var t=decodeText(u8);set(/<table[\s>]/i.test(t)?htmlRows(t):csvRows(t));
+    }catch(e){fail('Non riesco a leggere questo file.')}};
+  r.onerror=function(){imp.err='Non riesco ad aprire il file.';drawImp()};
+  r.readAsArrayBuffer(file)}
+function impCount(){return imp&&imp.items?imp.items.filter(function(i){return i.checked}).length:0}
+function updFoot(){var n=impCount(),f=$('impFoot');f.hidden=!(imp&&imp.items&&imp.items.some(function(i){return i.status!=='done'}));$('impGo').disabled=!n;$('impGo').textContent=n?'Importa '+n+(n===1?' movimento':' movimenti'):'Nessun movimento selezionato'}
+function drawImp(){
+  var b=$('impBody');b.textContent='';if(!imp)return;
+  b.appendChild(el('p','isum','Scarica dalla tua banca l’elenco dei movimenti in formato CSV o Excel, oppure usa il file dei pagamenti Apple Pay, e sceglilo qui. Prima di importare vedrai tutto e potrai togliere quello che non vuoi.'));
+  var lb=el('label','ipick');lb.htmlFor='impFile';lb.id='impPick';lb.appendChild(document.createTextNode(imp.rows?'📄 Scegli un altro file':'📄 Scegli il file'));
+  var fi=el('input','vh');fi.type='file';fi.id='impFile';fi.accept='.csv,.txt,.xlsx,.xls,.tsv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel';fi.tabIndex=-1;
+  lb.onclick=function(){fi.value=''};fi.onchange=function(){if(fi.files&&fi.files[0])impRead(fi.files[0])};
+  b.appendChild(lb);b.appendChild(fi);
+  if(imp.err)b.appendChild(el('div','ierr',imp.err));
+  if(imp.rows&&imp.map){
+    var m=imp.map,hdr=m.h>=0?imp.rows[m.h]:null,nm=function(j){if(j<0)return '—';var h=hdr&&hdr[j]!==undefined&&String(hdr[j]).trim()?String(hdr[j]).trim():'Colonna '+(j+1);return h};
+    var dt=el('details','imap');var sm=el('summary','','Colonne: '+nm(m.d)+', '+nm(m.ds)+', '+(m.b>=0?nm(m.a)+' e '+nm(m.b):nm(m.a)));dt.appendChild(sm);
+    if(m.d<0||(m.a<0&&m.b<0))dt.open=true;
+    var sample=imp.rows[m.h+1]||[];
+    [['d','Data'],['ds','Descrizione'],['a',m.b>=0?'Entrate':'Importo'],['b','Uscite (solo se le uscite sono in una colonna a parte)']].forEach(function(f){
+      var l=el('label','',f[1]),s=el('select');s.id='impMap_'+f[0];
+      var o0=document.createElement('option');o0.value='-1';o0.textContent='—';s.appendChild(o0);
+      for(var j=0;j<imp.nc;j++){var o=document.createElement('option');o.value=String(j);var ex=sample[j]!==undefined&&sample[j]!==''?' (es. '+String(sample[j]).slice(0,18)+')':'';o.textContent=nm(j)+ex;s.appendChild(o)}
+      s.value=String(m[f[0]]);s.onchange=function(){m[f[0]]=+s.value;impBuild();drawImp()};l.appendChild(s);dt.appendChild(l)});
+    b.appendChild(dt);
+    var it=imp.items||[],done=it.filter(function(i){return i.status==='done'}).length,show=it.filter(function(i){return i.status!=='done'});
+    if(!it.length){b.appendChild(el('div','ierr','Non trovo movimenti in questo file. Controlla le colonne qui sopra.'));updFoot();return}
+    var sumT=(imp.fname?imp.fname+': ':'')+it.length+(it.length===1?' movimento trovato':' movimenti trovati')+(done?', di cui '+done+' già importati in passato (non li mostro)':'')+'.';
+    b.appendChild(el('p','isum',sumT));
+    if(imp.allPos){b.appendChild(el('p','isum','Tutti gli importi sono senza segno: cosa sono?'));var sg=el('div','seg iseg');[['out','Spese'],['in','Entrate']].forEach(function(o){var bt=el('button',imp.posAs===o[0]?'on':'',o[1]);bt.id='impPos_'+o[0];bt.setAttribute('aria-pressed',String(imp.posAs===o[0]));bt.onclick=function(){imp.posAs=o[0];impBuild();drawImp()};sg.appendChild(bt)});b.appendChild(sg)}
+    if(!show.length){b.appendChild(el('p','isum','Niente di nuovo: tutti i movimenti di questo file sono già stati importati.'));updFoot();return}
+    var sk=show.filter(function(i){return !i.checked}).length;if(sk)b.appendChild(el('p','isum',sk===1?'1 movimento non è spuntato perché sembra già presente o un giroconto: controllalo, puoi rimetterlo con la spunta.':sk+' movimenti non sono spuntati perché sembrano già presenti o giroconti: controllali, puoi rimetterli con la spunta.'));
+    var ls=el('div','ilist');ls.id='impList';
+    show.sort(function(x,y){return y.date.localeCompare(x.date)}).forEach(function(i){
+      var r=el('label','irow'+(i.checked?'':' off')),cb=el('input');cb.type='checkbox';cb.checked=i.checked;
+      cb.onchange=function(){i.checked=cb.checked;r.className='irow'+(i.checked?'':' off');updFoot()};
+      var d=el('div','id');d.appendChild(el('div','',i.desc));d.appendChild(el('small','',i.date.slice(8,10)+'/'+i.date.slice(5,7)+'/'+i.date.slice(2,4)+(i.bc?' · '+i.bc:(i.raw&&norm(i.raw)!==norm(i.desc)?' · '+i.raw:''))));
+      var a=el('div','ia '+(i.type==='in'?'in':'out'),(i.type==='in'?'+':'−')+fmt.format(i.amount));
+      var s=el('select');s.setAttribute('aria-label','Tipologia per '+i.desc);var l=catsFor(i.type).slice();if(l.indexOf(i.cat)<0)l.push(i.cat);
+      l.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=icon(c)+' '+c;s.appendChild(o)});s.value=i.cat;s.onchange=function(){i.cat=s.value};
+      r.appendChild(cb);r.appendChild(d);r.appendChild(a);r.appendChild(s);if(i.note)r.appendChild(el('div','ist','ⓘ '+i.note));ls.appendChild(r)});
+    b.appendChild(ls);
+  }
+  if(!imp.rows){
+    var h=el('details','help');h.appendChild(el('summary','','📲 Registrare in automatico i pagamenti Apple Pay'));
+    h.appendChild(el('p','isum','Con l’app Comandi l’iPhone può scrivere ogni pagamento Apple Pay in un file. Poi lo importi da qui quando vuoi: i pagamenti già importati vengono saltati.'));
+    var ol=el('ol');['Apri l’app Comandi, tocca «Automazione» in basso e poi «+» (o «Nuova automazione»).','Scegli «Transazione», seleziona le carte che usi con Apple Pay, scegli «Esegui immediatamente» e tocca «Avanti».','Tocca «Nuova automazione vuota» (o «Nuovo comando vuoto») e aggiungi l’azione «Testo».','Nel riquadro Testo inserisci, separati da un punto e virgola: la variabile «Data corrente», poi «Input comando» scegliendo «Importo», poi di nuovo «Input comando» scegliendo «Esercente». Le variabili compaiono nella barra sopra la tastiera.','Aggiungi l’azione «Aggiungi al file di testo» (in inglese «Append to Text File»), scrivi come nome del file Spese-ApplePay.txt e lascia attiva l’opzione per andare a capo.','Il file si trova in iCloud Drive, nella cartella Comandi. Quando vuoi importare, tocca «Scegli il file» qui sopra e aprilo: i pagamenti già importati vengono saltati.'].forEach(function(t){ol.appendChild(el('li','',t))});
+    h.appendChild(ol);h.appendChild(el('p','isum','Ogni riga avrà più o meno questo aspetto: 20/12/26, 13:05;12,50 €;Esselunga. Alcune carte non passano a Comandi importo o esercente: in quel caso quei pagamenti arriveranno solo dal file della banca.'));b.appendChild(h)}
+  updFoot()}
+function doImport(){
+  if(!imp||!imp.items)return;var sel=imp.items.filter(function(i){return i.checked});if(!sel.length)return;
+  var base=Date.now(),add=sel.map(function(i,k){return{id:base.toString(36)+k.toString(36)+Math.random().toString(36).slice(2,5),type:i.type,cat:i.cat,amount:i.amount,note:i.desc.slice(0,80),recurring:false,until:'',date:i.date,ts:base+k,src:i.src}});
+  txs=txs.concat(add);lsSave();var last=sel.map(function(i){return i.date}).sort().pop();closeImp();if(last)cur=last.slice(0,7);fsig='';qsig='';render();toast('✓ '+add.length+(add.length===1?' movimento importato':' movimenti importati'),2500)}
 function catsFor(tp){return(settings.cats&&settings.cats[tp])||CATS[tp]}
 function fillCats(x){var s=$('cat'),l=catsFor(type).slice();if(x&&l.indexOf(x)<0)l.push(x);s.textContent='';l.forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=c;s.appendChild(o)});if(x)s.value=x}
 function shift(n){var d=new Date(+cur.slice(0,4),+cur.slice(5,7)-1+n,1);cur=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");pendingDel=null;render()}
@@ -812,6 +1090,9 @@ $("yn").onclick=function(){shift(12)};
 $("rec").onchange=function(){$("untilw").hidden=!$("rec").checked};
 $("cancel").onclick=resetForm;
 $("q").oninput=function(){renderList()};$("fcat").onchange=function(){renderList()};
+$("impBtn").onclick=openImp;
+$("impX").onclick=closeImp;
+$("impGo").onclick=doImport;
 $("setBtn").onclick=function(){var b=$("setBox");b.hidden=!b.hidden;drawSettings()};
 fillCats();
 render();
@@ -824,7 +1105,7 @@ $('rclose').onclick=closeRecap;
 $('recap').onclick=function(e){if(e.target===this)closeRecap()};
 $('pclose').onclick=closeParty;
 $('party').onclick=function(e){if(e.target===this)closeParty()};
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!$('party').hidden)closeParty();else if(!$('recap').hidden)closeRecap()}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!$('party').hidden)closeParty();else if(!$('recap').hidden)closeRecap();else if(!$('imp').hidden)closeImp()}});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}
 })();
