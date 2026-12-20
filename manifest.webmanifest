@@ -1,0 +1,12 @@
+{
+  "name": "Le mie spese",
+  "short_name": "Le mie spese",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4fb",
+  "theme_color": "#6a3df0",
+  "icons": [
+    { "src": "icona.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
